@@ -208,9 +208,10 @@ function filterTickets() {
     var search = $("#ticket-search").val().toLowerCase();
 
     $(".ticket-card").each(function() {
-        var ticketStatus = $(this).data("status-id");
-        var ticketPriorityId = $(this).data("priority-id");
-        var ticketAssignee = $(this).data("assignee");
+        // Normalize to strings: data() returns numbers while select values are strings
+        var ticketStatus = String($(this).data("status-id") ?? "");
+        var ticketPriorityId = String($(this).data("priority-id") ?? "");
+        var ticketAssignee = String($(this).data("assignee") ?? "");
         var ticketTitle = $(this).find("h5 a").text().toLowerCase();
 
         var statusMatch = status === "" || ticketStatus === status;

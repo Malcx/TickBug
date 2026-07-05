@@ -215,7 +215,7 @@ function updateComment($commentId, $description, $url, $userId, $files = []) {
     // Only the comment author or project admin can update the comment
     $userRole = getUserProjectRole($userId, $projectId);
     
-    if (($comment['user_id'] !== $userId) && 
+    if (($comment['user_id'] != $userId) && 
         ($userRole !== 'Owner' && $userRole !== 'Project Manager')) {
         return ['success' => false, 'message' => 'You do not have permission to update this comment.'];
     }
@@ -306,14 +306,30 @@ function deleteComment($commentId, $userId) {
     // Only the comment author or project admin can delete the comment
     $userRole = getUserProjectRole($userId, $projectId);
     
-    if (($comment['user_id'] !== $userId) && 
+    if (($comment['user_id'] != $userId) &&
         ($userRole !== 'Owner' && $userRole !== 'Project Manager')) {
         return ['success' => false, 'message' => 'You do not have permission to delete this comment.'];
     }
-    
+
+    // Collect physical file paths before the DB records are removed
+    $filePaths = [];
+    $stmt = $conn->prepare("
+        SELECT f.filepath
+        FROM files f
+        JOIN comment_files cf ON f.file_id = cf.file_id
+        WHERE cf.comment_id = ?
+    ");
+    $stmt->bind_param("i", $commentId);
+    $stmt->execute();
+    $filePathResult = $stmt->get_result();
+
+    while ($row = $filePathResult->fetch_assoc()) {
+        $filePaths[] = $row['filepath'];
+    }
+
     // Start transaction
     $conn->begin_transaction();
-    
+
     try {
         // Delete comment files
         $stmt = $conn->prepare("
@@ -341,7 +357,10 @@ function deleteComment($commentId, $userId) {
         
         // Commit transaction
         $conn->commit();
-        
+
+        // Remove the files from disk now that the DB records are gone
+        deletePhysicalFiles($filePaths);
+
         return ['success' => true, 'message' => 'Comment deleted successfully.'];
     } catch (Exception $e) {
         // Rollback transaction on error

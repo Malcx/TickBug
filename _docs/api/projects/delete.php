@@ -45,6 +45,9 @@ if (!$userRole || $userRole !== 'Owner') {
 // Delete project
 $conn = getDbConnection();
 
+// Physical file paths collected during deletion, removed from disk after commit
+$filePaths = [];
+
 // Start transaction
 $conn->begin_transaction();
 
@@ -66,7 +69,10 @@ try {
         
         while ($ticket = $ticketsResult->fetch_assoc()) {
             $ticketId = $ticket['ticket_id'];
-            
+
+            // Collect physical file paths before the DB records are removed
+            $filePaths = array_merge($filePaths, getTicketFilePaths($ticketId));
+
             // Delete ticket files
             $stmt = $conn->prepare("
                 DELETE f FROM files f 
@@ -137,7 +143,10 @@ try {
     
     // Commit transaction
     $conn->commit();
-    
+
+    // Remove the files from disk now that the DB records are gone
+    deletePhysicalFiles($filePaths);
+
     $response = ['success' => true, 'message' => 'Project deleted successfully.'];
     sendJsonResponse($response);
 } catch (Exception $e) {

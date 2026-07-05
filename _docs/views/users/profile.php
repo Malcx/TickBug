@@ -21,6 +21,7 @@ require_once ROOT_PATH . '/views/includes/header.php';
             </div>
             <div class="card-body">
                 <form id="updateProfileForm" action="<?php echo BASE_URL; ?>/api/auth/update-profile.php" method="POST">
+                    <?php echo getCsrfTokenField(); ?>
                     <div class="form-group">
                         <label for="firstName">First Name</label>
                         <input type="text" id="firstName" name="first_name" class="form-control" value="<?php echo htmlspecialchars($user['first_name']); ?>" required>
@@ -91,6 +92,7 @@ require_once ROOT_PATH . '/views/includes/header.php';
                     <div class="alert alert-info">You are not currently part of any projects.</div>
                 <?php else: ?>
                     <form id="notificationPreferencesForm" action="<?php echo BASE_URL; ?>/api/users/update-notifications.php" method="POST">
+                        <?php echo getCsrfTokenField(); ?>
                         <?php foreach ($notificationSettings as $projectSettings): ?>
                             <div class="card mb-3">
                                 <div class="card-header">
@@ -100,27 +102,27 @@ require_once ROOT_PATH . '/views/includes/header.php';
                                     <input type="hidden" name="project_ids[]" value="<?php echo $projectSettings['project_id']; ?>">
                                     
                                     <div class="custom-control custom-switch mb-2">
-                                        <input type="checkbox" class="custom-control-input" id="ticket_assigned_<?php echo $projectSettings['project_id']; ?>" name="preferences[<?php echo $projectSettings['project_id']; ?>][ticket_assigned]" <?php echo ($projectSettings['preferences']['ticket_assigned']) ? 'checked' : ''; ?>>
+                                        <input type="checkbox" class="custom-control-input" id="ticket_assigned_<?php echo $projectSettings['project_id']; ?>" name="preferences[<?php echo $projectSettings['project_id']; ?>][ticket_assigned]" <?php echo !empty($projectSettings['preferences']['ticket_assigned']) ? 'checked' : ''; ?>>
                                         <label class="custom-control-label" for="ticket_assigned_<?php echo $projectSettings['project_id']; ?>">When a ticket is assigned to me</label>
                                     </div>
                                     
                                     <div class="custom-control custom-switch mb-2">
-                                        <input type="checkbox" class="custom-control-input" id="ticket_status_changed_<?php echo $projectSettings['project_id']; ?>" name="preferences[<?php echo $projectSettings['project_id']; ?>][ticket_status_changed]" <?php echo ($projectSettings['preferences']['ticket_status_changed']) ? 'checked' : ''; ?>>
+                                        <input type="checkbox" class="custom-control-input" id="ticket_status_changed_<?php echo $projectSettings['project_id']; ?>" name="preferences[<?php echo $projectSettings['project_id']; ?>][ticket_status_changed]" <?php echo !empty($projectSettings['preferences']['ticket_status_changed']) ? 'checked' : ''; ?>>
                                         <label class="custom-control-label" for="ticket_status_changed_<?php echo $projectSettings['project_id']; ?>">When a ticket status changes</label>
                                     </div>
                                     
                                     <div class="custom-control custom-switch mb-2">
-                                        <input type="checkbox" class="custom-control-input" id="ticket_commented_<?php echo $projectSettings['project_id']; ?>" name="preferences[<?php echo $projectSettings['project_id']; ?>][ticket_commented]" <?php echo ($projectSettings['preferences']['ticket_commented']) ? 'checked' : ''; ?>>
+                                        <input type="checkbox" class="custom-control-input" id="ticket_commented_<?php echo $projectSettings['project_id']; ?>" name="preferences[<?php echo $projectSettings['project_id']; ?>][ticket_commented]" <?php echo !empty($projectSettings['preferences']['ticket_commented']) ? 'checked' : ''; ?>>
                                         <label class="custom-control-label" for="ticket_commented_<?php echo $projectSettings['project_id']; ?>">When someone comments on my ticket</label>
                                     </div>
                                     
                                     <div class="custom-control custom-switch mb-2">
-                                        <input type="checkbox" class="custom-control-input" id="deliverable_created_<?php echo $projectSettings['project_id']; ?>" name="preferences[<?php echo $projectSettings['project_id']; ?>][deliverable_created]" <?php echo ($projectSettings['preferences']['deliverable_created']) ? 'checked' : ''; ?>>
+                                        <input type="checkbox" class="custom-control-input" id="deliverable_created_<?php echo $projectSettings['project_id']; ?>" name="preferences[<?php echo $projectSettings['project_id']; ?>][deliverable_created]" <?php echo !empty($projectSettings['preferences']['deliverable_created']) ? 'checked' : ''; ?>>
                                         <label class="custom-control-label" for="deliverable_created_<?php echo $projectSettings['project_id']; ?>">When a new deliverable is created</label>
                                     </div>
                                     
                                     <div class="custom-control custom-switch mb-2">
-                                        <input type="checkbox" class="custom-control-input" id="project_user_added_<?php echo $projectSettings['project_id']; ?>" name="preferences[<?php echo $projectSettings['project_id']; ?>][project_user_added]" <?php echo ($projectSettings['preferences']['project_user_added']) ? 'checked' : ''; ?>>
+                                        <input type="checkbox" class="custom-control-input" id="project_user_added_<?php echo $projectSettings['project_id']; ?>" name="preferences[<?php echo $projectSettings['project_id']; ?>][project_user_added]" <?php echo !empty($projectSettings['preferences']['project_user_added']) ? 'checked' : ''; ?>>
                                         <label class="custom-control-label" for="project_user_added_<?php echo $projectSettings['project_id']; ?>">When a user is added to the project</label>
                                     </div>
                                 </div>

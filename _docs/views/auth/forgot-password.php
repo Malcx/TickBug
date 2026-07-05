@@ -19,6 +19,7 @@ require_once ROOT_PATH . '/views/includes/header.php';
             <div class="card-body">
                 <p>Enter your email address below and we'll send you a link to reset your password.</p>
                 <form id="forgotPasswordForm" action="<?php echo BASE_URL; ?>/api/auth/reset-password.php" method="POST">
+                    <?php echo getCsrfTokenField(); ?>
                     <div class="form-group">
                         <label for="email">Email</label>
                         <input type="email" id="email" name="email" required>

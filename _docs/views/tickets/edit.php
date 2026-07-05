@@ -36,6 +36,7 @@ require_once ROOT_PATH . '/views/includes/header.php';
             </div>
             <div class="card-body">
                 <form id="editTicketForm" action="<?php echo BASE_URL; ?>/api/tickets/update.php" method="POST" enctype="multipart/form-data">
+                    <?php echo getCsrfTokenField(); ?>
                     <input type="hidden" name="ticket_id" value="<?php echo $ticket['ticket_id']; ?>">
                     
                     <div class="form-group">
@@ -87,15 +88,15 @@ require_once ROOT_PATH . '/views/includes/header.php';
                             <?php
                             $projectUsers = getProjectUsers($project['project_id']);
                             foreach ($projectUsers as $user):
-                                $selected = ($ticket['assigned_to'] === $user['user_id']) ? 'selected' : '';
+                                $selected = ($ticket['assigned_to'] == $user['user_id']) ? 'selected' : '';
                             ?>
                             <option value="<?php echo $user['user_id']; ?>" <?php echo $selected; ?>><?php echo htmlspecialchars($user['first_name'] . ' ' . $user['last_name']); ?> (<?php echo $user['role']; ?>)</option>
                             <?php endforeach; ?>
                         </select>
                     </div>
                     <?php else: ?>
-                    <input type="hidden" name="status" value="<?php echo $ticket['status']; ?>">
-                    <input type="hidden" name="assigned_to" value="<?php echo $ticket['assigned_to']; ?>">
+                    <input type="hidden" name="status_id" value="<?php echo (int)$ticket['status_id']; ?>">
+                    <input type="hidden" name="assigned_to" value="<?php echo (int)$ticket['assigned_to']; ?>">
                     <?php endif; ?>
                     
                     <!-- Existing files -->
@@ -129,7 +130,7 @@ require_once ROOT_PATH . '/views/includes/header.php';
                         <button type="submit" class="btn btn-primary">Update Ticket</button>
                         <a href="<?php echo BASE_URL; ?>/tickets.php?id=<?php echo $ticket['ticket_id']; ?>" class="btn btn-secondary">Cancel</a>
                         
-                        <?php if (canPerformAction('delete_ticket', $userRole) || $ticket['created_by'] === $userId): ?>
+                        <?php if (canPerformAction('delete_ticket', $userRole) || $ticket['created_by'] == $userId): ?>
                         <button type="button" class="btn btn-danger float-right delete-ticket" data-id="<?php echo $ticket['ticket_id']; ?>">Delete Ticket</button>
                         <?php endif; ?>
                     </div>

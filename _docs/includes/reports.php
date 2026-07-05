@@ -310,101 +310,144 @@ function generateUserActivityReport($userId, $projectId = null, $startDate = nul
 
 /**
  * Generate overall system report
- * 
+ *
+ * @param int|null $userId When provided, project/ticket/activity figures are
+ *                         limited to projects this user is a member of
  * @return array System report data
  */
-function generateSystemReport() {
+function generateSystemReport($userId = null) {
     $conn = getDbConnection();
-    
+
+    // Scope clause: restrict to projects the user belongs to
+    $projectScope = $userId
+        ? " AND EXISTS (SELECT 1 FROM project_users pu WHERE pu.project_id = p.project_id AND pu.user_id = ?)"
+        : "";
+
     // Total users
     $stmt = $conn->prepare("SELECT COUNT(*) as count FROM users");
     $stmt->execute();
     $result = $stmt->get_result();
     $row = $result->fetch_assoc();
     $totalUsers = $row['count'];
-    
+
     // Total projects
-    $stmt = $conn->prepare("SELECT COUNT(*) as count FROM projects WHERE archived = 0");
+    $stmt = $conn->prepare("SELECT COUNT(*) as count FROM projects p WHERE p.archived = 0" . $projectScope);
+    if ($userId) {
+        $stmt->bind_param("i", $userId);
+    }
     $stmt->execute();
     $result = $stmt->get_result();
     $row = $result->fetch_assoc();
     $activeProjects = $row['count'];
-    
+
     // Total tickets
-    $stmt = $conn->prepare("SELECT COUNT(*) as count FROM tickets");
+    $stmt = $conn->prepare("
+        SELECT COUNT(*) as count
+        FROM tickets t
+        JOIN deliverables d ON t.deliverable_id = d.deliverable_id
+        JOIN projects p ON d.project_id = p.project_id
+        WHERE 1=1" . $projectScope . "
+    ");
+    if ($userId) {
+        $stmt->bind_param("i", $userId);
+    }
     $stmt->execute();
     $result = $stmt->get_result();
     $row = $result->fetch_assoc();
     $totalTickets = $row['count'];
-    
+
     // Open tickets
     $stmt = $conn->prepare("
-        SELECT COUNT(*) as count 
-        FROM tickets 
-        WHERE status_id NOT IN (6, 7, 8)
+        SELECT COUNT(*) as count
+        FROM tickets t
+        JOIN deliverables d ON t.deliverable_id = d.deliverable_id
+        JOIN projects p ON d.project_id = p.project_id
+        WHERE t.status_id NOT IN (6, 7, 8)" . $projectScope . "
     ");
+    if ($userId) {
+        $stmt->bind_param("i", $userId);
+    }
     $stmt->execute();
     $result = $stmt->get_result();
     $row = $result->fetch_assoc();
     $openTickets = $row['count'];
-    
+
     // Critical tickets
     $stmt = $conn->prepare("
-        SELECT COUNT(*) as count 
-        FROM tickets 
-        WHERE priority_id = 1 AND status_id NOT IN (6, 7, 8)
+        SELECT COUNT(*) as count
+        FROM tickets t
+        JOIN deliverables d ON t.deliverable_id = d.deliverable_id
+        JOIN projects p ON d.project_id = p.project_id
+        WHERE t.priority_id = 1 AND t.status_id NOT IN (6, 7, 8)" . $projectScope . "
     ");
+    if ($userId) {
+        $stmt->bind_param("i", $userId);
+    }
     $stmt->execute();
     $result = $stmt->get_result();
     $row = $result->fetch_assoc();
     $criticalTickets = $row['count'];
-    
+
     // Most active projects
     $stmt = $conn->prepare("
         SELECT p.project_id, p.name, COUNT(t.ticket_id) as ticket_count
         FROM projects p
         JOIN deliverables d ON p.project_id = d.project_id
         JOIN tickets t ON d.deliverable_id = t.deliverable_id
-        WHERE p.archived = 0
+        WHERE p.archived = 0" . $projectScope . "
         GROUP BY p.project_id
         ORDER BY ticket_count DESC
         LIMIT 5
     ");
+    if ($userId) {
+        $stmt->bind_param("i", $userId);
+    }
     $stmt->execute();
     $result = $stmt->get_result();
-    
+
     $mostActiveProjects = [];
     while ($row = $result->fetch_assoc()) {
         $mostActiveProjects[] = $row;
     }
-    
-    // Most active users
+
+    // Most active users (within the visible projects)
+    $activityScope = $userId
+        ? " AND EXISTS (SELECT 1 FROM project_users pu WHERE pu.project_id = a.project_id AND pu.user_id = ?)"
+        : "";
+
     $stmt = $conn->prepare("
         SELECT u.user_id, u.first_name, u.last_name, COUNT(a.log_id) as activity_count
         FROM users u
         JOIN activity_log a ON u.user_id = a.user_id
-        WHERE a.created_at >= DATE_SUB(NOW(), INTERVAL 30 DAY)
+        WHERE a.created_at >= DATE_SUB(NOW(), INTERVAL 30 DAY)" . $activityScope . "
         GROUP BY u.user_id
         ORDER BY activity_count DESC
         LIMIT 5
     ");
+    if ($userId) {
+        $stmt->bind_param("i", $userId);
+    }
     $stmt->execute();
     $result = $stmt->get_result();
-    
+
     $mostActiveUsers = [];
     while ($row = $result->fetch_assoc()) {
         $mostActiveUsers[] = $row;
     }
-    
-    // Recent activity
+
+    // Recent activity (within the visible projects)
     $stmt = $conn->prepare("
         SELECT a.*, u.first_name, u.last_name, p.name as project_name
         FROM activity_log a
         JOIN users u ON a.user_id = u.user_id
         JOIN projects p ON a.project_id = p.project_id
+        WHERE 1=1" . $activityScope . "
         ORDER BY a.created_at DESC
         LIMIT 20
     ");
+    if ($userId) {
+        $stmt->bind_param("i", $userId);
+    }
     $stmt->execute();
     $result = $stmt->get_result();
     

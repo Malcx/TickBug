@@ -88,9 +88,9 @@ $(document).ready(function() {
 
                 if (response.success && response.users.length > 0) {
                     $.each(response.users, function(index, user) {
-                        resultsHtml += '<div class="user-result" data-email="' + user.email + '">' +
-                            '<strong>' + user.first_name + ' ' + user.last_name + '</strong> ' +
-                            '<span class="text-muted">(' + user.email + ')</span>' +
+                        resultsHtml += '<div class="user-result" data-email="' + escapeHtml(user.email) + '">' +
+                            '<strong>' + escapeHtml(user.first_name) + ' ' + escapeHtml(user.last_name) + '</strong> ' +
+                            '<span class="text-muted">(' + escapeHtml(user.email) + ')</span>' +
                             '</div>';
                     });
                 } else {

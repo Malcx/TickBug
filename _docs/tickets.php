@@ -76,7 +76,7 @@ switch ($action) {
         $userRole = getUserProjectRole($userId, $projectId);
         
         if (!$userRole || $userRole === 'Viewer' || 
-            ($userRole === 'Tester' && $ticket['created_by'] !== $userId)) {
+            ($userRole === 'Tester' && $ticket['created_by'] != $userId)) {
             setFlashMessage('error', 'You do not have permission to edit this ticket.');
             redirect(BASE_URL . '/tickets.php?id=' . $ticketId);
         }

@@ -18,6 +18,7 @@ require_once ROOT_PATH . '/views/includes/header.php';
             </div>
             <div class="card-body">
                 <form id="registerForm" action="<?php echo BASE_URL; ?>/api/auth/register.php" method="POST">
+                    <?php echo getCsrfTokenField(); ?>
                     <div class="form-group">
                         <label for="firstName">First Name</label>
                         <input type="text" id="firstName" name="first_name" required>

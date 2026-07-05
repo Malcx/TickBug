@@ -38,14 +38,14 @@ $(document).ready(function() {
         }
 
         var editForm = $('<form id="editCommentForm" action="' + BASE_URL + '/api/comments/update.php" method="POST" enctype="multipart/form-data">' +
-            '<input type="hidden" name="comment_id" value="' + commentId + '">' +
+            '<input type="hidden" name="comment_id" value="' + escapeHtml(commentId) + '">' +
             '<div class="form-group">' +
             '<label for="edit-description">Comment</label>' +
-            '<textarea id="edit-description" name="description" rows="3" class="form-control" required>' + commentDescription + '</textarea>' +
+            '<textarea id="edit-description" name="description" rows="3" class="form-control" required>' + escapeHtml(commentDescription) + '</textarea>' +
             '</div>' +
             '<div class="form-group">' +
             '<label for="edit-url">URL (optional)</label>' +
-            '<input type="url" id="edit-url" name="url" class="form-control" value="' + commentUrl + '">' +
+            '<input type="url" id="edit-url" name="url" class="form-control" value="' + escapeHtml(commentUrl) + '">' +
             '</div>' +
             '<div class="form-group">' +
             '<label for="edit-files">Add More Files (optional)</label>' +
@@ -110,23 +110,23 @@ function resetEditor() {
  * Add a new comment to the DOM
  */
 function addCommentToDOM(comment) {
-    var commentHtml = '<div class="card mb-3 comment-card" data-id="' + comment.comment_id + '">' +
+    var commentHtml = '<div class="card mb-3 comment-card" data-id="' + escapeHtml(comment.comment_id) + '">' +
         '<div class="card-header">' +
         '<div class="row">' +
         '<div class="col-8">' +
-        '<strong>' + comment.first_name + ' ' + comment.last_name + '</strong> ' +
+        '<strong>' + escapeHtml(comment.first_name) + ' ' + escapeHtml(comment.last_name) + '</strong> ' +
         '<span class="text-muted ml-2">Just now</span>' +
         '</div>' +
         '<div class="col-4 text-right">' +
-        '<button class="btn btn-sm btn-secondary edit-comment" data-id="' + comment.comment_id + '">Edit</button> ' +
-        '<button class="btn btn-sm btn-danger delete-comment" data-id="' + comment.comment_id + '">Delete</button>' +
+        '<button class="btn btn-sm btn-secondary edit-comment" data-id="' + escapeHtml(comment.comment_id) + '">Edit</button> ' +
+        '<button class="btn btn-sm btn-danger delete-comment" data-id="' + escapeHtml(comment.comment_id) + '">Delete</button>' +
         '</div>' +
         '</div>' +
         '</div>' +
         '<div class="card-body">' +
         '<div class="comment-content">' +
-        comment.description.replace(/\n/g, '<br>') +
-        (comment.url ? '<p class="mt-3"><strong>URL:</strong> <a href="' + comment.url + '" target="_blank">' + comment.url + '</a></p>' : '') +
+        escapeHtml(comment.description).replace(/\n/g, '<br>') +
+        (comment.url ? '<p class="mt-3"><strong>URL:</strong> <a href="' + escapeHtml(comment.url) + '" target="_blank">' + escapeHtml(comment.url) + '</a></p>' : '') +
         '</div>' +
         '</div>' +
         '</div>';

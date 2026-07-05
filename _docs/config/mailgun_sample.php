@@ -24,8 +24,9 @@ function sendEmail($to, $subject, $html, $text = '') {
     curl_setopt($ch, CURLOPT_USERPWD, 'api:' . MAILGUN_API_KEY);
     curl_setopt($ch, CURLOPT_RETURNTRANSFER, 1);
     curl_setopt($ch, CURLOPT_CONNECTTIMEOUT, 10);
-    curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, 0);
-    curl_setopt($ch, CURLOPT_POST, true); 
+    curl_setopt($ch, CURLOPT_TIMEOUT, 15);
+    curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, true);
+    curl_setopt($ch, CURLOPT_POST, true);
     
     $postData = [
         'from' => MAILGUN_FROM_NAME . ' <' . MAILGUN_FROM_EMAIL . '>',
@@ -45,6 +46,6 @@ function sendEmail($to, $subject, $html, $text = '') {
     
     curl_close($ch);
     
-    return ($httpCode == 200);
+    return ($httpCode >= 200 && $httpCode < 300);
 }
 ?>

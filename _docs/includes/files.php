@@ -180,7 +180,7 @@ function deleteFile($fileId, $userId) {
     }
     
     // Only file uploader, ticket owner, or project admin can delete
-    if ($file['uploaded_by'] !== $userId && 
+    if ($file['uploaded_by'] != $userId && 
         $userRole !== 'Owner' && $userRole !== 'Project Manager') {
         return ['success' => false, 'message' => 'You do not have permission to delete this file.'];
     }
@@ -233,8 +233,67 @@ function deleteFile($fileId, $userId) {
 }
 
 /**
+ * Get physical file paths for all files attached to a ticket
+ * (both direct ticket attachments and comment attachments)
+ *
+ * @param int $ticketId Ticket ID
+ * @return array Array of relative file paths
+ */
+function getTicketFilePaths($ticketId) {
+    $conn = getDbConnection();
+
+    $paths = [];
+
+    $stmt = $conn->prepare("
+        SELECT f.filepath
+        FROM files f
+        JOIN ticket_files tf ON f.file_id = tf.file_id
+        WHERE tf.ticket_id = ?
+    ");
+    $stmt->bind_param("i", $ticketId);
+    $stmt->execute();
+    $result = $stmt->get_result();
+
+    while ($row = $result->fetch_assoc()) {
+        $paths[] = $row['filepath'];
+    }
+
+    $stmt = $conn->prepare("
+        SELECT f.filepath
+        FROM files f
+        JOIN comment_files cf ON f.file_id = cf.file_id
+        JOIN comments c ON cf.comment_id = c.comment_id
+        WHERE c.ticket_id = ?
+    ");
+    $stmt->bind_param("i", $ticketId);
+    $stmt->execute();
+    $result = $stmt->get_result();
+
+    while ($row = $result->fetch_assoc()) {
+        $paths[] = $row['filepath'];
+    }
+
+    return $paths;
+}
+
+/**
+ * Remove physical files from disk
+ *
+ * @param array $filepaths Array of relative file paths (as stored in the files table)
+ */
+function deletePhysicalFiles($filepaths) {
+    foreach ($filepaths as $filepath) {
+        $fullPath = ROOT_PATH . $filepath;
+
+        if (is_file($fullPath)) {
+            @unlink($fullPath);
+        }
+    }
+}
+
+/**
  * Check if a user can access a file
- * 
+ *
  * @param int $fileId File ID
  * @param int $userId User ID
  * @return bool True if user can access file, false otherwise

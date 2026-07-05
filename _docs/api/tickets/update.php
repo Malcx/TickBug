@@ -58,7 +58,7 @@ $projectId = $ticket['project_id'];
 $userRole = getUserProjectRole($userId, $projectId);
 
 if (!$userRole || $userRole === 'Viewer' || 
-    ($userRole === 'Tester' && $ticket['created_by'] !== $userId)) {
+    ($userRole === 'Tester' && $ticket['created_by'] != $userId)) {
     $response = ['success' => false, 'message' => 'You do not have permission to update this ticket.'];
     sendJsonResponse($response);
 }

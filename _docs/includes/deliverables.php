@@ -43,7 +43,7 @@ function createDeliverable($projectId, $name, $description, $userId) {
         INSERT INTO deliverables (project_id, name, description, display_order, created_by)
         VALUES (?, ?, ?, ?, ?)
     ");
-    $stmt->bind_param("issis", $projectId, $name, $description, $displayOrder, $userId);
+    $stmt->bind_param("issii", $projectId, $name, $description, $displayOrder, $userId);
     
     if ($stmt->execute()) {
         $deliverableId = $conn->insert_id;
@@ -264,9 +264,15 @@ function deleteDeliverable($deliverableId, $userId) {
         return ['success' => false, 'message' => 'You do not have permission to delete deliverables.'];
     }
     
+    // Collect physical file paths before the DB records are removed
+    $filePaths = [];
+    foreach (getDeliverableTickets($deliverableId) as $existingTicket) {
+        $filePaths = array_merge($filePaths, getTicketFilePaths($existingTicket['ticket_id']));
+    }
+
     // Start transaction
     $conn->begin_transaction();
-    
+
     try {
         // Get all tickets for the deliverable
         $tickets = getDeliverableTickets($deliverableId);
@@ -322,7 +328,10 @@ function deleteDeliverable($deliverableId, $userId) {
         
         // Commit transaction
         $conn->commit();
-        
+
+        // Remove the files from disk now that the DB records are gone
+        deletePhysicalFiles($filePaths);
+
         return ['success' => true, 'message' => 'Deliverable deleted successfully.'];
     } catch (Exception $e) {
         // Rollback transaction on error

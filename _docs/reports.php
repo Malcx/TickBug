@@ -59,6 +59,25 @@ switch ($reportType) {
     case 'user':
         // User activity report
         $targetUserId = isset($_GET['user_id']) ? (int)$_GET['user_id'] : $userId;
+
+        // Only allow viewing another user's report if they share a project with you
+        if ($targetUserId !== $userId) {
+            $conn = getDbConnection();
+            $stmt = $conn->prepare("
+                SELECT 1
+                FROM project_users a
+                JOIN project_users b ON a.project_id = b.project_id
+                WHERE a.user_id = ? AND b.user_id = ?
+                LIMIT 1
+            ");
+            $stmt->bind_param("ii", $userId, $targetUserId);
+            $stmt->execute();
+
+            if ($stmt->get_result()->num_rows === 0) {
+                setFlashMessage('error', 'You do not have permission to view this user\'s report.');
+                redirect(BASE_URL . '/reports.php?type=user');
+            }
+        }
         $startDate = isset($_GET['start_date']) ? $_GET['start_date'] : null;
         $endDate = isset($_GET['end_date']) ? $_GET['end_date'] : null;
 
@@ -115,7 +134,7 @@ switch ($reportType) {
         
     default:
         // System overview report
-        $report = generateSystemReport();
+        $report = generateSystemReport($userId);
         $pageTitle = 'System Overview Report';
         require_once ROOT_PATH . '/views/reports/overview.php';
         break;

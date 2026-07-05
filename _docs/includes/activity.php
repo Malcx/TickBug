@@ -197,7 +197,9 @@ function formatActivityDescription($activity) {
                     
                     return $userName . ' reassigned ticket from "' . $oldName . '" to "' . $newName . '"';
                 case 'status_changed':
-                    return $userName . ' changed ticket status from "' . $details['old_status_id'] . '" to "' . $details['new_status_id'] . '"';
+                    $oldStatusLabel = isset($details['old_status']) ? $details['old_status'] : ($details['old_status_id'] ?? '');
+                    $newStatusLabel = isset($details['new_status']) ? $details['new_status'] : ($details['new_status_id'] ?? '');
+                    return $userName . ' changed ticket status from "' . htmlspecialchars($oldStatusLabel) . '" to "' . htmlspecialchars($newStatusLabel) . '"';
                 case 'reordered':
                     return $userName . ' reordered the tickets';
                 default:

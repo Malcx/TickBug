@@ -179,11 +179,9 @@ uasort($priorityGroups, function($a, $b) {
                                 <div class="col-6 mb-2">
                                     <select id="filter-priority" class="form-control form-control-sm">
                                         <option value="">All Priorities</option>
-                                        <option value="1-Critical">1-Critical</option>
-                                        <option value="1-Important">1-Important</option>
-                                        <option value="2-Nice to have">2-Nice to have</option>
-                                        <option value="3-Feature Request">3-Feature Request</option>
-                                        <option value="4-Nice to have">4-Nice to have</option>
+                                        <?php foreach (array_keys($priorityOrder) as $priorityName): ?>
+                                        <option value="<?php echo htmlspecialchars($priorityName); ?>"><?php echo htmlspecialchars($priorityName); ?></option>
+                                        <?php endforeach; ?>
                                     </select>
                                 </div>
                                 <div class="col-6">
@@ -241,7 +239,7 @@ uasort($priorityGroups, function($a, $b) {
                                                     </a>
                                                 </h5>
                                                 <div class="ticket-meta-inline">
-                                                    <span class="badge badge-<?php echo strtolower(str_replace(' ', '-', $ticket['status_name'])); ?>"><?php echo $ticket['status_name']; ?></span>
+                                                    <span class="badge badge-<?php echo strtolower(str_replace(' ', '-', $ticket['status_name'])); ?>"><?php echo htmlspecialchars($ticket['status_name']); ?></span>
                                                     <?php if (!empty($ticket['assigned_name'])): ?>
                                                         <small class="text-muted ml-2">Assigned: <?php echo htmlspecialchars($ticket['assigned_name']); ?></small>
                                                     <?php else: ?>
@@ -284,9 +282,9 @@ uasort($priorityGroups, function($a, $b) {
                 $completeTickets = 0;
                 
                 foreach ($deliverable['tickets'] as $ticket) {
-                    if ($ticket['status_id'] === 6) {
+                    if ($ticket['status_id'] == 6) {
                         $completeTickets++;
-                    } elseif ($ticket['status_id'] !== 7 && $ticket['status_id'] !== 8) {
+                    } elseif ($ticket['status_id'] != 7 && $ticket['status_id'] != 8) {
                         $openTickets++;
                     }
                 }
