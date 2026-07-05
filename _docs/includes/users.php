@@ -164,7 +164,7 @@ function getUserStatistics($userId) {
     $stmt = $conn->prepare("
         SELECT COUNT(*) as completed_count
         FROM tickets
-        WHERE assigned_to = ? AND status = 'Complete'
+        WHERE assigned_to = ? AND status_id = 6
     ");
     $stmt->bind_param("i", $userId);
     $stmt->execute();
@@ -327,29 +327,24 @@ function getUserDashboardActivity($userId, $limit = 10) {
 function getUserAssignedTickets($userId, $includeCompleted = false) {
     $conn = getDbConnection();
     
-    $statusCondition = $includeCompleted ? '' : " AND t.status != 'Complete' AND t.status != 'Rejected' AND t.status != 'Ignored'";
-    
+    $statusCondition = $includeCompleted ? '' : " AND t.status_id NOT IN (6, 7, 8)";
+
     $stmt = $conn->prepare("
-        SELECT t.*, 
-               d.name as deliverable_name, 
+        SELECT t.*,
+               d.name as deliverable_name,
                p.project_id, p.name as project_name,
-               creator.first_name as creator_first_name, 
+               s.name as status_name,
+               pr.name as priority_name,
+               creator.first_name as creator_first_name,
                creator.last_name as creator_last_name
         FROM tickets t
         JOIN deliverables d ON t.deliverable_id = d.deliverable_id
         JOIN projects p ON d.project_id = p.project_id
         JOIN users creator ON t.created_by = creator.user_id
+        LEFT JOIN statuses s ON t.status_id = s.status_id
+        LEFT JOIN priorities pr ON t.priority_id = pr.priority_id
         WHERE t.assigned_to = ?" . $statusCondition . "
-        ORDER BY 
-            CASE 
-                WHEN t.priority = '1-Critical' THEN 1
-                WHEN t.priority = '1-Important' THEN 2
-                WHEN t.priority = '2-Nice to have' THEN 3
-                WHEN t.priority = '3-Feature Request' THEN 4
-                WHEN t.priority = '4-Nice to have' THEN 5
-                ELSE 6
-            END,
-            t.created_at DESC
+        ORDER BY t.priority_id, t.created_at DESC
     ");
     $stmt->bind_param("i", $userId);
     $stmt->execute();
@@ -374,18 +369,22 @@ function getUserAssignedTickets($userId, $includeCompleted = false) {
 function getUserCreatedTickets($userId, $includeCompleted = false) {
     $conn = getDbConnection();
     
-    $statusCondition = $includeCompleted ? '' : " AND t.status != 'Complete' AND t.status != 'Rejected' AND t.status != 'Ignored'";
-    
+    $statusCondition = $includeCompleted ? '' : " AND t.status_id NOT IN (6, 7, 8)";
+
     $stmt = $conn->prepare("
-        SELECT t.*, 
-               d.name as deliverable_name, 
+        SELECT t.*,
+               d.name as deliverable_name,
                p.project_id, p.name as project_name,
-               assignee.first_name as assignee_first_name, 
+               s.name as status_name,
+               pr.name as priority_name,
+               assignee.first_name as assignee_first_name,
                assignee.last_name as assignee_last_name
         FROM tickets t
         JOIN deliverables d ON t.deliverable_id = d.deliverable_id
         JOIN projects p ON d.project_id = p.project_id
         LEFT JOIN users assignee ON t.assigned_to = assignee.user_id
+        LEFT JOIN statuses s ON t.status_id = s.status_id
+        LEFT JOIN priorities pr ON t.priority_id = pr.priority_id
         WHERE t.created_by = ?" . $statusCondition . "
         ORDER BY t.created_at DESC
     ");

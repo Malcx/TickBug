@@ -43,12 +43,15 @@ function createTicket($deliverableId, $title, $description, $url, $statusId, $pr
     // If assignedTo is provided, check if user exists and is part of the project
     if ($assignedTo) {
         $assigneeRole = getUserProjectRole($assignedTo, $projectId);
-        
+
         if (!$assigneeRole) {
             return ['success' => false, 'message' => 'Assigned user is not part of this project.'];
         }
+    } else {
+        // Normalize empty/zero values so the nullable column is set correctly
+        $assignedTo = null;
     }
-    
+
     // Get priority name for the priority ID
     $stmt = $conn->prepare("SELECT name FROM priorities WHERE priority_id = ?");
     $stmt->bind_param("i", $priorityId);
@@ -86,7 +89,7 @@ function createTicket($deliverableId, $title, $description, $url, $statusId, $pr
             ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
         ");
         $stmt->bind_param(
-            "isssiiiis", 
+            "isssiiiii",
             $deliverableId, $title, $description, $url, $statusId, $priorityId,
             $assignedTo, $userId, $displayOrder
         );
@@ -375,26 +378,60 @@ function updateTicket($ticketId, $title, $description, $url, $statusId, $priorit
     // Check if user has permission
     $userRole = getUserProjectRole($userId, $projectId);
     
-    if (!$userRole || $userRole === 'Viewer' || ($userRole === 'Tester' && $ticket['created_by'] !== $userId)) {
+    if (!$userRole || $userRole === 'Viewer' || ($userRole === 'Tester' && $ticket['created_by'] != $userId)) {
         return ['success' => false, 'message' => 'You do not have permission to update this ticket.'];
     }
     
     // If assignedTo is provided, check if user exists and is part of the project
     if ($assignedTo) {
         $assigneeRole = getUserProjectRole($assignedTo, $projectId);
-        
+
         if (!$assigneeRole) {
             return ['success' => false, 'message' => 'Assigned user is not part of this project.'];
         }
+    } else {
+        // Normalize empty/zero values so the nullable column is set correctly
+        $assignedTo = null;
     }
-    
+
+    // Fall back to the current values if no valid status/priority was supplied
+    if ($statusId < 1) {
+        $statusId = $ticket['status_id'];
+    }
+    if ($priorityId < 1) {
+        $priorityId = $ticket['priority_id'];
+    }
+
+    // Look up display names for the new status and priority (used in logs and notifications)
+    $statusName = '';
+    $stmt = $conn->prepare("SELECT name FROM statuses WHERE status_id = ?");
+    $stmt->bind_param("i", $statusId);
+    $stmt->execute();
+    $nameResult = $stmt->get_result();
+    if ($row = $nameResult->fetch_assoc()) {
+        $statusName = $row['name'];
+    } else {
+        return ['success' => false, 'message' => 'Invalid status.'];
+    }
+
+    $priorityName = '';
+    $stmt = $conn->prepare("SELECT name FROM priorities WHERE priority_id = ?");
+    $stmt->bind_param("i", $priorityId);
+    $stmt->execute();
+    $nameResult = $stmt->get_result();
+    if ($row = $nameResult->fetch_assoc()) {
+        $priorityName = $row['name'];
+    } else {
+        return ['success' => false, 'message' => 'Invalid priority.'];
+    }
+
     // Start transaction
     $conn->begin_transaction();
-    
+
     try {
         // Update ticket
         $stmt = $conn->prepare("
-            UPDATE tickets 
+            UPDATE tickets
             SET title = ?, description = ?, url = ?, status_id = ?, priority_id = ?, assigned_to = ?
             WHERE ticket_id = ?
         ");
@@ -430,9 +467,9 @@ function updateTicket($ticketId, $title, $description, $url, $statusId, $priorit
         if (LOG_ACTIONS) {
             $changes = [
                 'title' => $title !== $ticket['title'] ? ['old' => $ticket['title'], 'new' => $title] : null,
-                'status_id' => $statusId !== $ticket['status_id'] ? ['old' => $ticket['status_id'], 'new' => $statusId] : null,
-                'priority_id' => $priorityId !== $ticket['priority_id'] ? ['old' => $ticket['priority_id'], 'new' => $priorityId] : null,
-                'assigned_to' => $assignedTo !== $ticket['assigned_to'] ? ['old' => $ticket['assigned_to'], 'new' => $assignedTo] : null
+                'status' => $statusId != $ticket['status_id'] ? ['old' => $ticket['status_name'], 'new' => $statusName] : null,
+                'priority' => $priorityId != $ticket['priority_id'] ? ['old' => $ticket['priority_name'], 'new' => $priorityName] : null,
+                'assigned_to' => $assignedTo != $ticket['assigned_to'] ? ['old' => $ticket['assigned_to'], 'new' => $assignedTo] : null
             ];
             
             // Filter out null values
@@ -442,7 +479,7 @@ function updateTicket($ticketId, $title, $description, $url, $statusId, $priorit
         }
         
         // Handle notifications for assignment changes
-        if ($assignedTo !== $oldAssignedTo) {
+        if ($assignedTo != $oldAssignedTo) {
             // If newly assigned to someone
             if ($assignedTo && $assignedTo != $userId) {
                 $assigneePrefs = getProjectNotificationPreferences($projectId, $assignedTo);
@@ -456,14 +493,14 @@ function updateTicket($ticketId, $title, $description, $url, $statusId, $priorit
                             <h2>Ticket Assignment</h2>
                             <p>You have been assigned a ticket in the project "' . htmlspecialchars($project['name']) . '".</p>
                             <p><strong>Ticket:</strong> ' . htmlspecialchars($title) . '</p>
-                            <p><strong>Priority:</strong> ' . $priority . '</p>
+                            <p><strong>Priority:</strong> ' . htmlspecialchars($priorityName) . '</p>
                             <p>Please log in to view and update this ticket.</p>
                         ';
-                        
+
                         $notificationText = "Ticket Assignment\n\n" .
                                        "You have been assigned a ticket in the project \"" . $project['name'] . "\".\n\n" .
                                        "Ticket: " . $title . "\n" .
-                                       "Priority: " . $priority . "\n\n" .
+                                       "Priority: " . $priorityName . "\n\n" .
                                        "Please log in to view and update this ticket.";
                         
                         sendEmail($assigneeInfo['email'], 'Ticket Assignment: ' . $title, $notificationHtml, $notificationText);
@@ -473,7 +510,7 @@ function updateTicket($ticketId, $title, $description, $url, $statusId, $priorit
         }
         
         // Handle notifications for status changes
-        if ($statusId !== $oldStatus) {
+        if ($statusId != $oldStatus) {
             // Notify the creator if they're not the one updating
             if ($ticket['created_by'] != $userId) {
                 $creatorPrefs = getProjectNotificationPreferences($projectId, $ticket['created_by']);
@@ -487,16 +524,16 @@ function updateTicket($ticketId, $title, $description, $url, $statusId, $priorit
                             <h2>Ticket Status Change</h2>
                             <p>A ticket you created in the project "' . htmlspecialchars($project['name']) . '" has changed status.</p>
                             <p><strong>Ticket:</strong> ' . htmlspecialchars($title) . '</p>
-                            <p><strong>Old Status:</strong> ' . $oldStatus . '</p>
-                            <p><strong>New Status:</strong> ' . $status . '</p>
+                            <p><strong>Old Status:</strong> ' . htmlspecialchars($ticket['status_name']) . '</p>
+                            <p><strong>New Status:</strong> ' . htmlspecialchars($statusName) . '</p>
                             <p>Please log in to view the ticket.</p>
                         ';
                         
                         $notificationText = "Ticket Status Change\n\n" .
                                        "A ticket you created in the project \"" . $project['name'] . "\" has changed status.\n\n" .
                                        "Ticket: " . $title . "\n" .
-                                       "Old Status: " . $oldStatus . "\n" .
-                                       "New Status: " . $status . "\n\n" .
+                                       "Old Status: " . $ticket['status_name'] . "\n" .
+                                       "New Status: " . $statusName . "\n\n" .
                                        "Please log in to view the ticket.";
                         
                         sendEmail($creatorInfo['email'], 'Ticket Status Change: ' . $title, $notificationHtml, $notificationText);
@@ -517,16 +554,16 @@ function updateTicket($ticketId, $title, $description, $url, $statusId, $priorit
                             <h2>Ticket Status Change</h2>
                             <p>A ticket assigned to you in the project "' . htmlspecialchars($project['name']) . '" has changed status.</p>
                             <p><strong>Ticket:</strong> ' . htmlspecialchars($title) . '</p>
-                            <p><strong>Old Status:</strong> ' . $oldStatus . '</p>
-                            <p><strong>New Status:</strong> ' . $status . '</p>
+                            <p><strong>Old Status:</strong> ' . htmlspecialchars($ticket['status_name']) . '</p>
+                            <p><strong>New Status:</strong> ' . htmlspecialchars($statusName) . '</p>
                             <p>Please log in to view the ticket.</p>
                         ';
                         
                         $notificationText = "Ticket Status Change\n\n" .
                                        "A ticket assigned to you in the project \"" . $project['name'] . "\" has changed status.\n\n" .
                                        "Ticket: " . $title . "\n" .
-                                       "Old Status: " . $oldStatus . "\n" .
-                                       "New Status: " . $status . "\n\n" .
+                                       "Old Status: " . $ticket['status_name'] . "\n" .
+                                       "New Status: " . $statusName . "\n\n" .
                                        "Please log in to view the ticket.";
                         
                         sendEmail($oldAssigneeInfo['email'], 'Ticket Status Change: ' . $title, $notificationHtml, $notificationText);
@@ -568,11 +605,14 @@ function deleteTicket($ticketId, $userId) {
     // Check if user has permission
     $userRole = getUserProjectRole($userId, $projectId);
     
-    if (!$userRole || $userRole === 'Viewer' || $userRole === 'Tester' || 
-        ($userRole !== 'Owner' && $userRole !== 'Project Manager' && $ticket['created_by'] !== $userId)) {
+    if (!$userRole || $userRole === 'Viewer' || $userRole === 'Tester' ||
+        ($userRole !== 'Owner' && $userRole !== 'Project Manager' && $ticket['created_by'] != $userId)) {
         return ['success' => false, 'message' => 'You do not have permission to delete this ticket.'];
     }
-    
+
+    // Collect physical file paths before the DB records are removed
+    $filePaths = getTicketFilePaths($ticketId);
+
     // Start transaction
     $conn->begin_transaction();
     
@@ -618,7 +658,10 @@ function deleteTicket($ticketId, $userId) {
         
         // Commit transaction
         $conn->commit();
-        
+
+        // Remove the files from disk now that the DB records are gone
+        deletePhysicalFiles($filePaths);
+
         return ['success' => true, 'message' => 'Ticket deleted successfully.'];
     } catch (Exception $e) {
         // Rollback transaction on error
@@ -658,12 +701,15 @@ function assignTicket($ticketId, $assignedTo, $userId) {
     // If assignedTo is provided, check if user exists and is part of the project
     if ($assignedTo) {
         $assigneeRole = getUserProjectRole($assignedTo, $projectId);
-        
+
         if (!$assigneeRole) {
             return ['success' => false, 'message' => 'Assigned user is not part of this project.'];
         }
+    } else {
+        // Normalize empty/zero values so the nullable column is set correctly
+        $assignedTo = null;
     }
-    
+
     // Update ticket
     $stmt = $conn->prepare("UPDATE tickets SET assigned_to = ? WHERE ticket_id = ?");
     $stmt->bind_param("ii", $assignedTo, $ticketId);
@@ -690,14 +736,14 @@ function assignTicket($ticketId, $assignedTo, $userId) {
                         <h2>Ticket Assignment</h2>
                         <p>You have been assigned a ticket in the project "' . htmlspecialchars($project['name']) . '".</p>
                         <p><strong>Ticket:</strong> ' . htmlspecialchars($ticket['title']) . '</p>
-                        <p><strong>Priority:</strong> ' . $ticket['priority'] . '</p>
+                        <p><strong>Priority:</strong> ' . htmlspecialchars($ticket['priority_name']) . '</p>
                         <p>Please log in to view and update this ticket.</p>
                     ';
                     
                     $notificationText = "Ticket Assignment\n\n" .
                                    "You have been assigned a ticket in the project \"" . $project['name'] . "\".\n\n" .
                                    "Ticket: " . $ticket['title'] . "\n" .
-                                   "Priority: " . $ticket['priority'] . "\n\n" .
+                                   "Priority: " . $ticket['priority_name'] . "\n\n" .
                                    "Please log in to view and update this ticket.";
                     
                     sendEmail($assigneeInfo['email'], 'Ticket Assignment: ' . $ticket['title'], $notificationHtml, $notificationText);
@@ -736,24 +782,39 @@ function changeTicketStatus($ticketId, $statusId, $userId) {
     
     $projectId = $ticket['project_id'];
     $oldStatus = $ticket['status_id'];
-    
+    $oldStatusName = $ticket['status_name'];
+
     // Check if user has permission
     $userRole = getUserProjectRole($userId, $projectId);
-    
+
     if (!$userRole || $userRole === 'Viewer' || $userRole === 'Tester') {
         return ['success' => false, 'message' => 'You do not have permission to change ticket status.'];
     }
-    
+
+    // Look up the new status name (used in logs and notifications)
+    $stmt = $conn->prepare("SELECT name FROM statuses WHERE status_id = ?");
+    $stmt->bind_param("i", $statusId);
+    $stmt->execute();
+    $nameResult = $stmt->get_result();
+
+    if ($nameResult->num_rows === 0) {
+        return ['success' => false, 'message' => 'Invalid status.'];
+    }
+
+    $statusName = $nameResult->fetch_assoc()['name'];
+
     // Update ticket
     $stmt = $conn->prepare("UPDATE tickets SET status_id = ? WHERE ticket_id = ?");
     $stmt->bind_param("ii", $statusId, $ticketId);
-    
+
     if ($stmt->execute()) {
         // Log activity
         if (LOG_ACTIONS) {
            logActivity($userId, $projectId, 'ticket', $ticketId, 'status_changed', [
                'old_status_id' => $oldStatus,
-               'new_status_id' => $statusId
+               'new_status_id' => $statusId,
+               'old_status' => $oldStatusName,
+               'new_status' => $statusName
             ]);
         }
         
@@ -772,16 +833,16 @@ function changeTicketStatus($ticketId, $statusId, $userId) {
                         <h2>Ticket Status Change</h2>
                         <p>A ticket you created in the project "' . htmlspecialchars($project['name']) . '" has changed status.</p>
                         <p><strong>Ticket:</strong> ' . htmlspecialchars($ticket['title']) . '</p>
-                        <p><strong>Old Status:</strong> ' . $oldStatus . '</p>
-                        <p><strong>New Status:</strong> ' . $status . '</p>
+                        <p><strong>Old Status:</strong> ' . htmlspecialchars($oldStatusName) . '</p>
+                        <p><strong>New Status:</strong> ' . htmlspecialchars($statusName) . '</p>
                         <p>Please log in to view the ticket.</p>
                     ';
                     
                     $notificationText = "Ticket Status Change\n\n" .
                                    "A ticket you created in the project \"" . $project['name'] . "\" has changed status.\n\n" .
                                    "Ticket: " . $ticket['title'] . "\n" .
-                                   "Old Status: " . $oldStatus . "\n" .
-                                   "New Status: " . $status . "\n\n" .
+                                   "Old Status: " . $oldStatusName . "\n" .
+                                   "New Status: " . $statusName . "\n\n" .
                                    "Please log in to view the ticket.";
                     
                     sendEmail($creatorInfo['email'], 'Ticket Status Change: ' . $ticket['title'], $notificationHtml, $notificationText);
@@ -802,16 +863,16 @@ function changeTicketStatus($ticketId, $statusId, $userId) {
                         <h2>Ticket Status Change</h2>
                         <p>A ticket assigned to you in the project "' . htmlspecialchars($project['name']) . '" has changed status.</p>
                         <p><strong>Ticket:</strong> ' . htmlspecialchars($ticket['title']) . '</p>
-                        <p><strong>Old Status:</strong> ' . $oldStatus . '</p>
-                        <p><strong>New Status:</strong> ' . $status . '</p>
+                        <p><strong>Old Status:</strong> ' . htmlspecialchars($oldStatusName) . '</p>
+                        <p><strong>New Status:</strong> ' . htmlspecialchars($statusName) . '</p>
                         <p>Please log in to view the ticket.</p>
                     ';
                     
                     $notificationText = "Ticket Status Change\n\n" .
                                    "A ticket assigned to you in the project \"" . $project['name'] . "\" has changed status.\n\n" .
                                    "Ticket: " . $ticket['title'] . "\n" .
-                                   "Old Status: " . $oldStatus . "\n" .
-                                   "New Status: " . $status . "\n\n" .
+                                   "Old Status: " . $oldStatusName . "\n" .
+                                   "New Status: " . $statusName . "\n\n" .
                                    "Please log in to view the ticket.";
                     
                     sendEmail($assigneeInfo['email'], 'Ticket Status Change: ' . $ticket['title'], $notificationHtml, $notificationText);

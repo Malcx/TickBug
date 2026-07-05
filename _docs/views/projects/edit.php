@@ -30,6 +30,7 @@ require_once ROOT_PATH . '/views/includes/header.php';
             </div>
             <div class="card-body">
                 <form id="editProjectForm" action="<?php echo BASE_URL; ?>/api/projects/update.php" method="POST">
+                    <?php echo getCsrfTokenField(); ?>
                     <input type="hidden" name="project_id" value="<?php echo $project['project_id']; ?>">
                     
                     <div class="form-group">
@@ -142,7 +143,7 @@ $(document).ready(function() {
     
     // Enable delete button only if project name matches
     $("#confirmProjectName").on("input", function() {
-        var projectName = "<?php echo addslashes($project['name']); ?>";
+        var projectName = <?php echo json_encode($project['name']); ?>;
         $("#confirmDelete").prop("disabled", $(this).val() !== projectName);
     });
     

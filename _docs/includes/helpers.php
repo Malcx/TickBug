@@ -444,6 +444,27 @@ function hslToHex($h, $s, $l) {
     $r = sprintf('%02x', max(0, min(255, round(($r + $m) * 255))));
     $g = sprintf('%02x', max(0, min(255, round(($g + $m) * 255))));
     $b = sprintf('%02x', max(0, min(255, round(($b + $m) * 255))));
-    
+
     return "#$r$g$b";
+}
+
+// ------------------------------------------------------------
+// CSRF protection: enforce a valid token on every POST request to an
+// API endpoint. Tokens are rendered into forms via getCsrfTokenField()
+// (and a <meta> tag in the page header) and are automatically attached
+// to AJAX requests by assets/js/utils.js.
+if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST'
+    && strpos(str_replace('\\', '/', $_SERVER['SCRIPT_FILENAME'] ?? ''), '/api/') !== false) {
+    startSession();
+
+    $csrfTokenFromRequest = $_POST['csrf_token'] ?? '';
+
+    if (!verifyCsrfToken($csrfTokenFromRequest)) {
+        sendJsonResponse([
+            'success' => false,
+            'message' => 'Invalid or missing security token. Please refresh the page and try again.'
+        ]);
+    }
+
+    unset($csrfTokenFromRequest);
 }

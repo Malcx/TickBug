@@ -36,6 +36,7 @@ require_once ROOT_PATH . '/views/includes/header.php';
             </div>
             <div class="card-body">
                 <form id="createTicketForm" action="<?php echo BASE_URL; ?>/api/tickets/create.php" method="POST" enctype="multipart/form-data">
+                    <?php echo getCsrfTokenField(); ?>
                     <input type="hidden" name="deliverable_id" value="<?php echo $deliverableId; ?>">
                     
                     <div class="form-group">
@@ -93,7 +94,7 @@ require_once ROOT_PATH . '/views/includes/header.php';
                         </select>
                     </div>
                     <?php else: ?>
-                    <input type="hidden" name="status" value="New">
+                    <input type="hidden" name="status_id" value="1">
                     <?php endif; ?>
                     
                     <div class="form-group">

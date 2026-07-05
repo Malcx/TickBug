@@ -56,9 +56,11 @@ if (!file_exists($filePath)) {
     exit('File not found on server');
 }
 
-// Set appropriate headers
+// Set appropriate headers (strip characters that could break the header)
+$safeFilename = str_replace(["\r", "\n", '"'], '', $file['filename']);
 header('Content-Type: ' . $file['filetype']);
-header('Content-Disposition: inline; filename="' . $file['filename'] . '"');
+header('X-Content-Type-Options: nosniff');
+header('Content-Disposition: inline; filename="' . $safeFilename . '"');
 header('Content-Length: ' . $file['filesize']);
 
 // Output file contents

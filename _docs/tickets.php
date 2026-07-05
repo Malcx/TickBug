@@ -76,7 +76,7 @@ switch ($action) {
         $userRole = getUserProjectRole($userId, $projectId);
         
         if (!$userRole || $userRole === 'Viewer' || 
-            ($userRole === 'Tester' && $ticket['created_by'] !== $userId)) {
+            ($userRole === 'Tester' && $ticket['created_by'] != $userId)) {
             setFlashMessage('error', 'You do not have permission to edit this ticket.');
             redirect(BASE_URL . '/tickets.php?id=' . $ticketId);
         }
@@ -109,8 +109,8 @@ switch ($action) {
             $pageTitle = $ticket['title'];
             require_once ROOT_PATH . '/views/tickets/view.php';
         } else {
-            // Redirect to projects page
-            redirect(BASE_URL . '/projects.php');
+            // Show the current user's tickets across all projects
+            require_once ROOT_PATH . '/views/tickets/list.php';
         }
         break;
 }

@@ -5,6 +5,51 @@
  */
 
 /**
+ * Escape a string for safe insertion into HTML
+ *
+ * @param {*} value Value to escape
+ * @return {string} Escaped string
+ */
+function escapeHtml(value) {
+    if (value === null || value === undefined) {
+        return "";
+    }
+    return String(value)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+}
+
+/**
+ * Automatically attach the CSRF token to every AJAX POST request.
+ * The token is rendered into a <meta name="csrf-token"> tag by the header.
+ */
+$.ajaxPrefilter(function(options) {
+    if ((options.type || "GET").toUpperCase() !== "POST") {
+        return;
+    }
+
+    var token = $('meta[name="csrf-token"]').attr("content");
+    if (!token) {
+        return;
+    }
+
+    if (options.data instanceof FormData) {
+        if (!options.data.has("csrf_token")) {
+            options.data.append("csrf_token", token);
+        }
+    } else if (typeof options.data === "string") {
+        if (options.data.indexOf("csrf_token=") === -1) {
+            options.data += (options.data ? "&" : "") + "csrf_token=" + encodeURIComponent(token);
+        }
+    } else if (!options.data) {
+        options.data = "csrf_token=" + encodeURIComponent(token);
+    }
+});
+
+/**
  * Show form error message
  *
  * @param {jQuery|string} form Form element or selector
@@ -107,6 +152,7 @@ function isValidEmail(email) {
  * @param {string} options.successRedirect URL to redirect to on success
  * @param {number} options.redirectDelay Delay before redirect in ms (default: 0)
  * @param {boolean} options.showSuccessMessage Show success message from response
+ * @param {boolean} options.reloadOnSuccess Reload page on success
  */
 function submitForm(options) {
     var $form = $(options.form);
@@ -136,6 +182,8 @@ function submitForm(options) {
                     } else {
                         window.location.href = options.successRedirect;
                     }
+                } else if (options.reloadOnSuccess) {
+                    location.reload();
                 }
             } else {
                 showFormError($form, response.message);
@@ -268,6 +316,23 @@ function confirmDelete(options) {
  * Initialize common form submission handling
  * Automatically handles forms with data-ajax="true" attribute
  */
+/**
+ * Minimal tab switching for .nav-tabs markup
+ * (this app does not load Bootstrap's JS)
+ */
+$(document).on("click", '[data-toggle="tab"]', function(event) {
+    event.preventDefault();
+
+    var $link = $(this);
+    var $pane = $($link.attr("href"));
+
+    $link.closest(".nav-tabs").find(".nav-link").removeClass("active").attr("aria-selected", "false");
+    $link.addClass("active").attr("aria-selected", "true");
+
+    $pane.closest(".tab-content").find(".tab-pane").removeClass("active show");
+    $pane.addClass("active show");
+});
+
 $(document).ready(function() {
     // Auto-handle forms marked for AJAX submission
     $('form[data-ajax="true"]').submit(function(event) {

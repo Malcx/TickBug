@@ -34,6 +34,7 @@ require_once ROOT_PATH . '/views/includes/header.php';
                 <div class="mb-4">
                     <h3>Add User</h3>
                     <form id="addUserForm" method="POST">
+                        <?php echo getCsrfTokenField(); ?>
                         <input type="hidden" name="project_id" id="project_id" value="<?php echo $project['project_id']; ?>">
                         
                         <div class="row">

@@ -130,23 +130,24 @@ function saveTicketOrder(deliverableId, priorityGroup, ticketIds) {
  * Show a temporary notification in the top-right corner
  */
 function showSavingNotification() {
-    showNotification("Saving order...", "notification-saving");
+    showFloatingNotification("Saving order...", "notification-saving");
 }
 
 function showSuccessNotification(message) {
-    showNotification(message, "notification-success");
+    showFloatingNotification(message, "notification-success");
 }
 
 function showErrorNotification(message) {
-    showNotification(message, "notification-error");
+    showFloatingNotification(message, "notification-error");
 }
 
-function showNotification(message, className) {
+// Named distinctly so it does not clobber showNotification() from utils.js
+function showFloatingNotification(message, className) {
     // Remove any existing notifications
     $(".floating-notification").remove();
     
-    // Create a new notification
-    var notification = $('<div class="floating-notification ' + className + '">' + message + '</div>');
+    // Create a new notification (message set via .text() to avoid HTML injection)
+    var notification = $('<div class="floating-notification ' + className + '"></div>').text(message);
     $("body").append(notification);
     
     // Show the notification

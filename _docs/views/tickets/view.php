@@ -38,7 +38,7 @@ require_once ROOT_PATH . '/views/includes/header.php';
                         <h1><?php echo htmlspecialchars($ticket['title']); ?></h1>
                     </div>
                     <div class="col-4 text-right">
-                        <?php if ($userRole !== 'Viewer' && ($userRole !== 'Tester' || $ticket['created_by'] === $userId)): ?>
+                        <?php if ($userRole !== 'Viewer' && ($userRole !== 'Tester' || $ticket['created_by'] == $userId)): ?>
                             <a href="<?php echo BASE_URL; ?>/tickets.php?action=edit&id=<?php echo $ticket['ticket_id']; ?>" class="btn btn-secondary">Edit Ticket</a>
                         <?php endif; ?>
                     </div>
@@ -108,7 +108,7 @@ require_once ROOT_PATH . '/views/includes/header.php';
                                             <p class="file-name"><?php echo htmlspecialchars($file['filename']); ?></p>
                                             <p class="file-size"><?php echo formatFileSize($file['filesize']); ?></p>
                                             <a href="<?php echo BASE_URL; ?>/uploads.php?id=<?php echo $file['file_id']; ?>" class="btn btn-sm btn-primary" target="_blank">View</a>
-                                            <?php if ($userRole !== 'Viewer' && ($file['uploaded_by'] === $userId || $userRole === 'Owner' || $userRole === 'Project Manager')): ?>
+                                            <?php if ($userRole !== 'Viewer' && ($file['uploaded_by'] == $userId || $userRole === 'Owner' || $userRole === 'Project Manager')): ?>
                                             <button class="btn btn-sm btn-danger delete-file" data-id="<?php echo $file['file_id']; ?>">Delete</button>
                                             <?php endif; ?>
                                         </div>
@@ -130,6 +130,7 @@ require_once ROOT_PATH . '/views/includes/header.php';
                     <div class="card mb-3">
                         <div class="card-body">
                             <form id="addCommentForm" action="<?php echo BASE_URL; ?>/api/comments/create.php" method="POST" enctype="multipart/form-data">
+                                <?php echo getCsrfTokenField(); ?>
                                 <input type="hidden" name="ticket_id" value="<?php echo $ticket['ticket_id']; ?>">
                                 
                                 <div class="form-group">
@@ -167,7 +168,7 @@ require_once ROOT_PATH . '/views/includes/header.php';
                                                 <span class="text-muted ml-2"><?php echo formatDate($comment['created_at']); ?></span>
                                             </div>
                                             <div class="col-4 text-right">
-                                                <?php if ($userRole !== 'Viewer' && ($comment['user_id'] === $userId || $userRole === 'Owner' || $userRole === 'Project Manager')): ?>
+                                                <?php if ($userRole !== 'Viewer' && ($comment['user_id'] == $userId || $userRole === 'Owner' || $userRole === 'Project Manager')): ?>
                                                 <button class="btn btn-sm btn-secondary edit-comment" data-id="<?php echo $comment['comment_id']; ?>">Edit</button>
                                                 <button class="btn btn-sm btn-danger delete-comment" data-id="<?php echo $comment['comment_id']; ?>">Delete</button>
                                                 <?php endif; ?>
@@ -198,7 +199,7 @@ require_once ROOT_PATH . '/views/includes/header.php';
                                                             <p class="file-name"><?php echo htmlspecialchars($file['filename']); ?></p>
                                                             <p class="file-size"><?php echo formatFileSize($file['filesize']); ?></p>
                                                             <a href="<?php echo BASE_URL; ?>/uploads.php?id=<?php echo $file['file_id']; ?>" class="btn btn-sm btn-primary" target="_blank">View</a>
-                                                            <?php if ($userRole !== 'Viewer' && ($file['uploaded_by'] === $userId || $userRole === 'Owner' || $userRole === 'Project Manager')): ?>
+                                                            <?php if ($userRole !== 'Viewer' && ($file['uploaded_by'] == $userId || $userRole === 'Owner' || $userRole === 'Project Manager')): ?>
                                                             <button class="btn btn-sm btn-danger delete-file" data-id="<?php echo $file['file_id']; ?>">Delete</button>
                                                             <?php endif; ?>
                                                         </div>
@@ -253,6 +254,7 @@ require_once ROOT_PATH . '/views/includes/header.php';
                     <div class="mb-3">
                         <h4>Assign To</h4>
                         <form id="assignForm" action="<?php echo BASE_URL; ?>/api/tickets/assign.php" method="POST">
+                            <?php echo getCsrfTokenField(); ?>
                             <input type="hidden" name="ticket_id" value="<?php echo $ticket['ticket_id']; ?>">
                             <select id="assigned_to" name="assigned_to" class="form-control">
                                 <option value="">Unassigned</option>

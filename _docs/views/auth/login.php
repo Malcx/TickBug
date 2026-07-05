@@ -18,6 +18,7 @@ require_once ROOT_PATH . '/views/includes/header.php';
             </div>
             <div class="card-body">
                 <form id="loginForm" action="<?php echo BASE_URL; ?>/api/auth/login.php" method="POST">
+                    <?php echo getCsrfTokenField(); ?>
                     <div class="form-group">
                         <label for="email">Email</label>
                         <input type="email" id="email" name="email" required>

@@ -18,6 +18,7 @@ require_once ROOT_PATH . '/views/includes/header.php';
             </div>
             <div class="card-body">
                 <form id="createProjectForm" action="<?php echo BASE_URL; ?>/api/projects/create.php" method="POST">
+                    <?php echo getCsrfTokenField(); ?>
                     <div class="form-group">
                         <label for="name">Project Name</label>
                         <input type="text" id="name" name="name" required>

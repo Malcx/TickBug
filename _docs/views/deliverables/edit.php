@@ -33,6 +33,7 @@ require_once ROOT_PATH . '/views/includes/header.php';
             </div>
             <div class="card-body">
                 <form id="editDeliverableForm" action="<?php echo BASE_URL; ?>/api/deliverables/update.php" method="POST" data-deliverable="<?php echo $deliverable['deliverable_id']; ?>">
+                    <?php echo getCsrfTokenField(); ?>
                     <input type="hidden" name="deliverable_id" value="<?php echo $deliverable['deliverable_id']; ?>">
                     <input type="hidden" name="project_id" id="project_id" value="<?php echo $deliverable['project_id']; ?>">
                     

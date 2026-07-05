@@ -7,7 +7,8 @@ The main header template that's included at the top of each page
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title><?php echo isset($pageTitle) ? $pageTitle . ' - ' . SITE_NAME : SITE_NAME; ?></title>
+    <meta name="csrf-token" content="<?php echo htmlspecialchars(generateCsrfToken(), ENT_QUOTES, 'UTF-8'); ?>">
+    <title><?php echo isset($pageTitle) ? htmlspecialchars($pageTitle, ENT_QUOTES, 'UTF-8') . ' - ' . SITE_NAME : SITE_NAME; ?></title>
 
     <!-- Place these lines in the <head> section of your HTML -->
     <link rel="icon" type="image/svg+xml" href="/logo.svg">
@@ -39,6 +40,7 @@ The main header template that's included at the top of each page
                 <ul class="nav-links" id="navLinks">
                     <?php if (isLoggedIn()): ?>
                         <li><a href="<?php echo BASE_URL; ?>/projects.php">Projects</a></li>
+                        <li><a href="<?php echo BASE_URL; ?>/tickets.php">My Tickets</a></li>
                         <li><a href="<?php echo BASE_URL; ?>/reports.php">Reports</a></li>
                         <li><a href="<?php echo BASE_URL; ?>/profile.php">Profile</a></li>
                         <li><a href="<?php echo BASE_URL; ?>/logout.php">Logout</a></li>
@@ -56,12 +58,12 @@ The main header template that's included at the top of each page
             <?php
             // Display flash messages
             if (isset($_SESSION['success_message'])) {
-                echo '<div class="alert alert-success">' . $_SESSION['success_message'] . '</div>';
+                echo '<div class="alert alert-success">' . htmlspecialchars($_SESSION['success_message'], ENT_QUOTES, 'UTF-8') . '</div>';
                 unset($_SESSION['success_message']);
             }
-            
+
             if (isset($_SESSION['error_message'])) {
-                echo '<div class="alert alert-danger">' . $_SESSION['error_message'] . '</div>';
+                echo '<div class="alert alert-danger">' . htmlspecialchars($_SESSION['error_message'], ENT_QUOTES, 'UTF-8') . '</div>';
                 unset($_SESSION['error_message']);
             }
             ?>

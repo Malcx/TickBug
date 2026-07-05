@@ -170,17 +170,17 @@ require_once ROOT_PATH . '/views/includes/header.php';
                                         <td>
                                             <?php if ($assignee !== 'Unassigned'): 
                                                 // Extract user ID from the project users by matching name
-                                                $userId = null;
+                                                $assigneeUserId = null;
                                                 $projectUsers = getProjectUsers($report['project']['project_id']);
                                                 foreach ($projectUsers as $user) {
                                                     if ($user['first_name'] . ' ' . $user['last_name'] === $assignee) {
-                                                        $userId = $user['user_id'];
+                                                        $assigneeUserId = $user['user_id'];
                                                         break;
                                                     }
                                                 }
-                                                if ($userId):
+                                                if ($assigneeUserId):
                                             ?>
-                                                <a href="<?php echo BASE_URL; ?>/reports.php?type=user&user_id=<?php echo $userId; ?>&project_id=<?php echo $report['project']['project_id']; ?>" class="btn btn-sm btn-primary">View User Report</a>
+                                                <a href="<?php echo BASE_URL; ?>/reports.php?type=user&user_id=<?php echo $assigneeUserId; ?>&project_id=<?php echo $report['project']['project_id']; ?>" class="btn btn-sm btn-primary">View User Report</a>
                                             <?php endif; endif; ?>
                                         </td>
                                     </tr>

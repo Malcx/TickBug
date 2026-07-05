@@ -574,3 +574,46 @@ input:-webkit-autofill:active {
         max-width: 100%;
     }
 }
+
+/* ==========================================================================
+   TABS (nav-tabs markup used on the My Tickets page)
+   ========================================================================== */
+.nav-tabs {
+    display: flex;
+    list-style: none;
+    padding: 0;
+    margin: 0 0 1rem;
+    border-bottom: 2px solid var(--lightest);
+}
+
+.nav-tabs .nav-item {
+    margin-bottom: -2px;
+}
+
+.nav-tabs .nav-link {
+    display: block;
+    padding: 0.5rem 1rem;
+    color: var(--dark);
+    text-decoration: none;
+    border: 2px solid transparent;
+    border-bottom: none;
+    border-radius: 4px 4px 0 0;
+}
+
+.nav-tabs .nav-link:hover {
+    background-color: var(--lightest);
+}
+
+.nav-tabs .nav-link.active {
+    background-color: #fff;
+    border-color: var(--lightest);
+    font-weight: 600;
+}
+
+.tab-content .tab-pane {
+    display: none;
+}
+
+.tab-content .tab-pane.active {
+    display: block;
+}
