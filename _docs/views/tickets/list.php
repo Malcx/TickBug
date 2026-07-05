@@ -61,12 +61,18 @@ $createdTickets = getUserCreatedTickets($userId);
                                 <td>#<?php echo $ticket['ticket_id']; ?></td>
                                 <td><a href="<?php echo BASE_URL; ?>/tickets.php?id=<?php echo $ticket['ticket_id']; ?>"><?php echo htmlspecialchars($ticket['title']); ?></a></td>
                                 <td><a href="<?php echo BASE_URL; ?>/projects.php?id=<?php echo $ticket['project_id']; ?>"><?php echo htmlspecialchars($ticket['project_name']); ?></a></td>
-                                <td><span class="badge badge-<?php echo strtolower(str_replace(' ', '-', $ticket['status_name'])); ?>"><?php echo $ticket['status_name']; ?></span></td>
-                                <td><span class="badge badge-priority-<?php echo strtolower(str_replace(' ', '-', $ticket['priority_name'])); ?>"><?php echo $ticket['priority_name']; ?></span></td>
+                                <td><span class="badge badge-<?php echo strtolower(str_replace(' ', '-', $ticket['status_name'])); ?>"><?php echo htmlspecialchars($ticket['status_name']); ?></span></td>
+                                <td><span class="badge badge-priority-<?php echo strtolower(str_replace(' ', '-', $ticket['priority_name'])); ?>"><?php echo htmlspecialchars($ticket['priority_name']); ?></span></td>
                                 <td><?php echo formatDate($ticket['created_at'], 'M j, Y'); ?></td>
                                 <td>
                                     <a href="<?php echo BASE_URL; ?>/tickets.php?id=<?php echo $ticket['ticket_id']; ?>" class="btn btn-sm btn-primary">View</a>
-                                    <?php if ($userRole !== 'Viewer' && $userRole !== 'Tester'): ?>
+                                    <?php
+                                    // Role differs per project on this cross-project page
+                                    $rowRole = getUserProjectRole($userId, $ticket['project_id']);
+                                    $canEdit = $rowRole && $rowRole !== 'Viewer'
+                                        && !($rowRole === 'Tester' && $ticket['created_by'] != $userId);
+                                    ?>
+                                    <?php if ($canEdit): ?>
                                         <a href="<?php echo BASE_URL; ?>/tickets.php?action=edit&id=<?php echo $ticket['ticket_id']; ?>" class="btn btn-sm btn-secondary">Edit</a>
                                     <?php endif; ?>
                                 </td>
@@ -103,13 +109,19 @@ $createdTickets = getUserCreatedTickets($userId);
                                 <td>#<?php echo $ticket['ticket_id']; ?></td>
                                 <td><a href="<?php echo BASE_URL; ?>/tickets.php?id=<?php echo $ticket['ticket_id']; ?>"><?php echo htmlspecialchars($ticket['title']); ?></a></td>
                                 <td><a href="<?php echo BASE_URL; ?>/projects.php?id=<?php echo $ticket['project_id']; ?>"><?php echo htmlspecialchars($ticket['project_name']); ?></a></td>
-                                <td><span class="badge badge-<?php echo strtolower(str_replace(' ', '-', $ticket['status_name'])); ?>"><?php echo $ticket['status_name']; ?></span></td>
-                                <td><span class="badge badge-priority-<?php echo strtolower(str_replace(' ', '-', $ticket['priority_name'])); ?>"><?php echo $ticket['priority_name']; ?></span></td>
+                                <td><span class="badge badge-<?php echo strtolower(str_replace(' ', '-', $ticket['status_name'])); ?>"><?php echo htmlspecialchars($ticket['status_name']); ?></span></td>
+                                <td><span class="badge badge-priority-<?php echo strtolower(str_replace(' ', '-', $ticket['priority_name'])); ?>"><?php echo htmlspecialchars($ticket['priority_name']); ?></span></td>
                                 <td><?php echo !empty($ticket['assigned_name']) ? htmlspecialchars($ticket['assigned_name']) : '<em>Unassigned</em>'; ?></td>
                                 <td><?php echo formatDate($ticket['created_at'], 'M j, Y'); ?></td>
                                 <td>
                                     <a href="<?php echo BASE_URL; ?>/tickets.php?id=<?php echo $ticket['ticket_id']; ?>" class="btn btn-sm btn-primary">View</a>
-                                    <a href="<?php echo BASE_URL; ?>/tickets.php?action=edit&id=<?php echo $ticket['ticket_id']; ?>" class="btn btn-sm btn-secondary">Edit</a>
+                                    <?php
+                                    // The user created this ticket, so only Viewers are excluded
+                                    $rowRole = getUserProjectRole($userId, $ticket['project_id']);
+                                    ?>
+                                    <?php if ($rowRole && $rowRole !== 'Viewer'): ?>
+                                        <a href="<?php echo BASE_URL; ?>/tickets.php?action=edit&id=<?php echo $ticket['ticket_id']; ?>" class="btn btn-sm btn-secondary">Edit</a>
+                                    <?php endif; ?>
                                 </td>
                             </tr>
                         <?php endforeach; ?>

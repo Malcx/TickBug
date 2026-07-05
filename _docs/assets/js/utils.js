@@ -316,6 +316,23 @@ function confirmDelete(options) {
  * Initialize common form submission handling
  * Automatically handles forms with data-ajax="true" attribute
  */
+/**
+ * Minimal tab switching for .nav-tabs markup
+ * (this app does not load Bootstrap's JS)
+ */
+$(document).on("click", '[data-toggle="tab"]', function(event) {
+    event.preventDefault();
+
+    var $link = $(this);
+    var $pane = $($link.attr("href"));
+
+    $link.closest(".nav-tabs").find(".nav-link").removeClass("active").attr("aria-selected", "false");
+    $link.addClass("active").attr("aria-selected", "true");
+
+    $pane.closest(".tab-content").find(".tab-pane").removeClass("active show");
+    $pane.addClass("active show");
+});
+
 $(document).ready(function() {
     // Auto-handle forms marked for AJAX submission
     $('form[data-ajax="true"]').submit(function(event) {

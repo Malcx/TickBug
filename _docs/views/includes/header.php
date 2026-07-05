@@ -40,6 +40,7 @@ The main header template that's included at the top of each page
                 <ul class="nav-links" id="navLinks">
                     <?php if (isLoggedIn()): ?>
                         <li><a href="<?php echo BASE_URL; ?>/projects.php">Projects</a></li>
+                        <li><a href="<?php echo BASE_URL; ?>/tickets.php">My Tickets</a></li>
                         <li><a href="<?php echo BASE_URL; ?>/reports.php">Reports</a></li>
                         <li><a href="<?php echo BASE_URL; ?>/profile.php">Profile</a></li>
                         <li><a href="<?php echo BASE_URL; ?>/logout.php">Logout</a></li>

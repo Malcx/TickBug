@@ -109,8 +109,8 @@ switch ($action) {
             $pageTitle = $ticket['title'];
             require_once ROOT_PATH . '/views/tickets/view.php';
         } else {
-            // Redirect to projects page
-            redirect(BASE_URL . '/projects.php');
+            // Show the current user's tickets across all projects
+            require_once ROOT_PATH . '/views/tickets/list.php';
         }
         break;
 }
